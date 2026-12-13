@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
+import * as helmet  from "helmet";
 import { env } from "./config/env.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { storesRouter } from "./modules/stores/stores.routes.js";
@@ -22,7 +22,7 @@ export function createApp(options: AppOptions = {}) {
 
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
-  app.use(helmet());
+  app.use(helmet.default());// important to use helmet before cors, otherwise cors will not work properly
   app.use(
     cors({
       origin(origin, callback) {
