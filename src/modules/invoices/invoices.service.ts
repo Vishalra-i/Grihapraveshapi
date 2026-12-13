@@ -23,8 +23,9 @@ export type InvoiceLineInput = {
 export type InvoiceInput = {
   storeId?: string;
   customerId?: string;
-  newCustomer?: { name: string; phone: string; creditLimit: number };
+  newCustomer?: { name: string; phone: string; address?: string; creditLimit: number };
   customerName: string;
+  deliveryAddress?: string;
   roundOffMode: "none" | "auto" | "manual";
   roundOffAmount: number;
   paymentMode: "cash" | "upi" | "card" | "credit";
@@ -60,6 +61,7 @@ export function invoiceView(inv: any) {
     customerName: inv.customerName,
     customerPhone: inv.customerPhone,
     customerGstin: inv.customerGstin,
+    deliveryAddress: inv.deliveryAddress ?? "",
     placeOfSupplyState: inv.placeOfSupplyState,
     gstEnabled: inv.gstEnabled,
     isInterState: inv.isInterState,
@@ -135,7 +137,7 @@ export async function createInvoiceInTx(
       throw new HttpError(409, "A customer with this phone number already exists. Choose them from the list.");
     }
     const [created] = await Customer.create(
-      [{ storeId, name: input.newCustomer.name, phone, creditLimit: input.newCustomer.creditLimit }],
+      [{ storeId, name: input.newCustomer.name, phone, address: input.newCustomer.address ?? "", creditLimit: input.newCustomer.creditLimit }],
       { session },
     );
     customer = created!.toObject() as unknown as LeanCustomer;
@@ -271,6 +273,7 @@ export async function createInvoiceInTx(
         customerName: customer?.name ?? (input.customerName || "Walk-in customer"),
         customerPhone: customer?.phone ?? "",
         customerGstin: customer?.gstin ?? "",
+        deliveryAddress: input.deliveryAddress ?? "",
         placeOfSupplyState: placeOfSupply,
         gstEnabled,
         isInterState,

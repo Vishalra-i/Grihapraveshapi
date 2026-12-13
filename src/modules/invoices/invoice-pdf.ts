@@ -3,6 +3,7 @@ import { createPdf, drawTable, footer, header, keyValue, money, num, type PdfDoc
 import { formatIst } from "../../lib/dates.js";
 
 type StoreInfo = { name: string; address: string; phone: string; gstin: string; gstEnabled: boolean };
+type Dated = { invoiceNo: string; createdAt: Date };
 
 // A4 invoice. GST invoices show tax columns and the tax split. Non-GST invoices show the same layout without tax.
 export function renderInvoicePdf(store: StoreInfo, inv: {
@@ -10,7 +11,7 @@ export function renderInvoicePdf(store: StoreInfo, inv: {
   gstEnabled: boolean; isInterState: boolean; placeOfSupplyState: string; paymentMode: string; status: string;
   lines: { name: string; sku: string; hsnCode: string; quantity: number; unit: string; unitPrice: number; discountAmount: number; discountType?: string; discountValue?: number; taxableValue: number; gstRate: number; taxAmount: number; lineTotal: number }[];
   subtotal: number; discountTotal: number; taxTotal: number; cgstTotal: number; sgstTotal: number; igstTotal: number;
-  roundOff: number; grandTotal: number; paidAmount: number; dueAmount: number; note: string;
+  roundOff: number; grandTotal: number; paidAmount: number; dueAmount: number; note: string; deliveryAddress?: string;
 }): Promise<Buffer> {
   return createPdf((doc: PdfDoc) => {
     const title = store.gstEnabled ? "TAX INVOICE" : "INVOICE";
@@ -21,6 +22,7 @@ export function renderInvoicePdf(store: StoreInfo, inv: {
       ["Billed to", inv.customerName],
       ["Phone", inv.customerPhone],
       ["Customer GSTIN", inv.customerGstin],
+      ["Deliver to", inv.deliveryAddress ?? ""],
       ["Place of supply", store.gstEnabled ? inv.placeOfSupplyState : ""],
       ["Payment", inv.paymentMode.toUpperCase()],
     ]);

@@ -28,6 +28,14 @@ customersRouter.get("/:id", async (req, res) => {
 });
 
 // Statement of account: purchases, payments and balance for a period. JSON, or PDF with ?format=pdf.
+// Full ledger: every bill (cash, UPI, card and credit), amounts received, cancellations and payments, with the balance after each.
+customersRouter.get("/:id/ledger", async (req, res) => {
+  const storeId = resolveStoreId(req.auth!, typeof req.query.storeId === "string" ? req.query.storeId : undefined);
+  const from = typeof req.query.from === "string" ? req.query.from : undefined;
+  const to = typeof req.query.to === "string" ? req.query.to : undefined;
+  res.json(await service.customerLedger(storeId, req.params.id, from, to));
+});
+
 customersRouter.get("/:id/statement", async (req, res) => {
   const storeId = resolveStoreId(req.auth!, typeof req.query.storeId === "string" ? req.query.storeId : undefined);
   const from = typeof req.query.from === "string" ? req.query.from : undefined;

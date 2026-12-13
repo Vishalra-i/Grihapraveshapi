@@ -18,10 +18,13 @@ export const invoiceInputSchema = z
       .object({
         name: z.string().trim().min(2, "Enter the customer's name").max(100),
         phone: z.string().trim().regex(/^(\d{10})?$/, "Enter a 10-digit mobile number").default(""),
+        address: z.string().trim().max(300).default(""),
         creditLimit: z.coerce.number().min(0).max(10_000_000).default(0),
       })
       .optional(),
     customerName: z.string().trim().max(100).default(""),
+    // Delivery address for this sale. Leave blank when the customer collects the goods.
+    deliveryAddress: z.string().trim().max(300).default(""),
     // Round-off: none, auto (to the nearest rupee), or a manual amount between -10 and +10.
     roundOffMode: z.enum(["none", "auto", "manual"]).default("none"),
     roundOffAmount: z.coerce.number().min(-10, "Round-off cannot be more than 10 rupees").max(10, "Round-off cannot be more than 10 rupees").default(0),

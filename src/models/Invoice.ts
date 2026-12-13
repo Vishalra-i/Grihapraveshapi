@@ -37,6 +37,8 @@ const invoiceSchema = new Schema(
     customerName: { type: String, default: "Walk-in customer", maxlength: 100 },
     customerPhone: { type: String, default: "" },
     customerGstin: { type: String, default: "" },
+    // Filled when the goods are delivered rather than collected from the shop.
+    deliveryAddress: { type: String, default: "", maxlength: 300 },
     placeOfSupplyState: { type: String, default: "" },
     gstEnabled: { type: Boolean, default: false },
     isInterState: { type: Boolean, default: false },

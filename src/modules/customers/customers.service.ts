@@ -8,6 +8,7 @@ import { Customer } from "../../models/Customer.js";
 import { CustomerLedger } from "../../models/CustomerLedger.js";
 import { Invoice } from "../../models/Invoice.js";
 import { invoiceView } from "../invoices/invoices.service.js";
+import { istDayRange } from "../../lib/dates.js";
 
 export function customerView(c: {
   _id: unknown; name: string; phone: string; email: string; address: string; gstin: string; stateCode: string; creditLimit: number; isActive: boolean;
@@ -111,4 +112,89 @@ export async function recordPayment(actor: AuthUser, storeId: string, id: string
   });
   await writeAudit({ actor, action: "customer_payment", target: customer.name, details: `₹${round2(amount)} ${mode} ${reference}`, storeId });
   return { reference, balance: round2(balance - amount) };
+}
+
+export type LedgerRow = {
+  date: Date;
+  type: "sale" | "received" | "payment" | "cancelled";
+  reference: string;
+  description: string;
+  paymentMode: string;
+  invoiceId: string | null;
+  debit: number;   // amount billed to the customer
+  credit: number;  // amount received or reversed
+  balance: number; // what the customer owes after this row
+};
+
+// Every bill, payment and cancellation for one customer, in date order, with a running balance.
+// Cash, UPI and card bills are shown too, so the ledger gives the full picture, not only credit.
+export async function customerLedger(storeId: string, customerId: string, from?: string, to?: string) {
+  if (!mongoose.isValidObjectId(customerId)) throw new HttpError(404, "Customer not found.");
+  const customer = await Customer.findOne({ _id: customerId, storeId }).lean();
+  if (!customer) throw new HttpError(404, "Customer not found.");
+
+  const invoices = await Invoice.find({ customerId: customer._id, storeId }).lean();
+  const payments = await CustomerLedger.find({ customerId: customer._id, storeId, type: "payment" }).lean();
+
+  type Event = Omit<LedgerRow, "balance"> & { order: number };
+  const events: Event[] = [];
+  for (const inv of invoices) {
+    const description = inv.lines.map((l) => `${l.name} × ${l.quantity} ${l.unit}`).join(", ");
+    events.push({
+      date: inv.createdAt, type: "sale", reference: inv.invoiceNo, description, paymentMode: inv.paymentMode,
+      invoiceId: String(inv._id), debit: inv.grandTotal, credit: 0, order: 0,
+    });
+    if (inv.paidAmount > 0) {
+      events.push({
+        date: inv.createdAt, type: "received", reference: inv.invoiceNo, description: `Received at sale (${inv.paymentMode.toUpperCase()})`,
+        paymentMode: inv.paymentMode, invoiceId: String(inv._id), debit: 0, credit: inv.paidAmount, order: 1,
+      });
+    }
+    if (inv.status === "cancelled") {
+      // Only the part still owed is reversed here. The amount paid at the sale is not refunded by this step.
+      events.push({
+        date: inv.cancelledAt ?? inv.updatedAt ?? inv.createdAt, type: "cancelled", reference: inv.invoiceNo,
+        description: `Cancelled: ${inv.cancelReason}`, paymentMode: inv.paymentMode, invoiceId: String(inv._id),
+        debit: 0, credit: inv.dueAmount, order: 2,
+      });
+    }
+  }
+  for (const p of payments) {
+    events.push({
+      date: p.createdAt, type: "payment", reference: p.reference, description: p.note || "Payment received",
+      paymentMode: "", invoiceId: null, debit: 0, credit: round2(-p.amount), order: 3,
+    });
+  }
+  events.sort((a, b) => a.date.getTime() - b.date.getTime() || a.order - b.order);
+
+  const range = istDayRange(from, to);
+  let balance = 0;
+  const rows: LedgerRow[] = [];
+  let openingBalance = 0;
+  for (const e of events) {
+    balance = round2(balance + e.debit - e.credit);
+    if (range.$gte && e.date < range.$gte) {
+      openingBalance = balance;
+      continue;
+    }
+    if (range.$lte && e.date > range.$lte) continue;
+    const { order: _order, ...row } = e;
+    rows.push({ ...row, balance });
+  }
+  // When the period starts after the last event before it, the opening balance is the running balance at that point.
+  if (range.$gte && events.length === 0) openingBalance = 0;
+
+  const totals = rows.reduce(
+    (t, r) => ({ debit: round2(t.debit + r.debit), credit: round2(t.credit + r.credit) }),
+    { debit: 0, credit: 0 },
+  );
+
+  return {
+    customer: { id: String(customer._id), name: customer.name, phone: customer.phone, address: customer.address, creditLimit: customer.creditLimit },
+    period: { from: from ?? null, to: to ?? null },
+    openingBalance,
+    rows,
+    totals,
+    closingBalance: round2(rows.length ? rows[rows.length - 1]!.balance : openingBalance),
+  };
 }
