@@ -48,32 +48,38 @@ export function drawTable(doc: PdfDoc, columns: Column[], rows: string[][], opti
   const widths = columns.map((c) => c.width * scale);
 
   const drawHeader = (y: number) => {
-    doc.font("bold").fontSize(9).fillColor("#1E2126");
+    doc.roundedRect(left, y - 5, usableWidth(doc), 23, 5).fill("#EAF1FF");
+    doc.font("bold").fontSize(8).fillColor("#172B4D");
     let x = left;
     columns.forEach((c, i) => {
-      doc.text(c.label, x, y, { width: widths[i]! - 4, align: c.align ?? "left" });
+      doc.text(c.label, x + 2, y + 1, { width: widths[i]! - 6, align: c.align ?? "left" });
       x += widths[i]!;
     });
-    doc.moveTo(left, y + 14).lineTo(left + usableWidth(doc), y + 14).strokeColor("#C9A66B").lineWidth(0.8).stroke();
-    return y + 20;
+    return y + 24;
   };
 
   let y = drawHeader(doc.y);
   rows.forEach((row, rowIndex) => {
-    doc.font(options.boldLastRow && rowIndex === rows.length - 1 ? "bold" : "regular").fontSize(9).fillColor("#1E2126");
-    const heights = row.map((cell, i) => doc.heightOfString(cell, { width: widths[i]! - 4 }));
-    const rowHeight = Math.max(12, ...heights);
+    doc.font(options.boldLastRow && rowIndex === rows.length - 1 ? "bold" : "regular").fontSize(8.5).fillColor("#1E293B");
+    const heights = row.map((cell, i) => doc.heightOfString(cell, { width: widths[i]! - 6 }));
+    const rowHeight = Math.max(15, ...heights) + 2;
     if (y + rowHeight > bottomLimit) {
       doc.addPage();
-      y = drawHeader(doc.page.margins.top);
-      doc.font(options.boldLastRow && rowIndex === rows.length - 1 ? "bold" : "regular").fontSize(9).fillColor("#1E2126");
+      y = drawHeader(doc.page.margins.top + 2);
+      doc.font(options.boldLastRow && rowIndex === rows.length - 1 ? "bold" : "regular").fontSize(8.5).fillColor("#1E293B");
+    }
+    if (rowIndex % 2 === 1) {
+      doc.rect(left, y - 3, usableWidth(doc), rowHeight + 3).fill("#F8FAFC");
     }
     let x = left;
     row.forEach((cell, i) => {
-      doc.text(cell, x, y, { width: widths[i]! - 4, align: columns[i]!.align ?? "left" });
+      doc.font(options.boldLastRow && rowIndex === rows.length - 1 ? "bold" : "regular").fontSize(8.5).fillColor("#1E293B");
+      doc.text(cell, x + 2, y, { width: widths[i]! - 6, align: columns[i]!.align ?? "left" });
       x += widths[i]!;
     });
-    y += rowHeight + 4;
+    doc.moveTo(left, y + rowHeight).lineTo(left + usableWidth(doc), y + rowHeight)
+      .strokeColor("#E2E8F0").lineWidth(0.35).stroke();
+    y += rowHeight + 5;
   });
   doc.x = left;
   doc.y = y + 4;
