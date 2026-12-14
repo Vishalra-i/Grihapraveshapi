@@ -39,6 +39,10 @@ export function createApp(options: AppOptions = {}) {
   );
   app.use(express.json({ limit: "100kb" }));
 
+  app.get("/", (_req, res) => {
+    res.json({ status: "ok", service: "griha-api", time: new Date().toISOString() });
+  });
+
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", service: "griha-api", time: new Date().toISOString() });
   });
