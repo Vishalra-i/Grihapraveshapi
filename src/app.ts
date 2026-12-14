@@ -1,6 +1,5 @@
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
 import { env } from "./config/env.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { storesRouter } from "./modules/stores/stores.routes.js";
@@ -14,6 +13,11 @@ import { customersRouter } from "./modules/customers/customers.routes.js";
 import { purchaseRequestsRouter, purchasesRouter } from "./modules/purchases/purchases.routes.js";
 import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
 import { reportsRouter } from "./modules/reports/reports.routes.js";
+
+
+import helmetImport from "helmet";
+
+const helmet = helmetImport as unknown as () => express.RequestHandler;
 
 export type AppOptions = { loginLimit?: number };
 
