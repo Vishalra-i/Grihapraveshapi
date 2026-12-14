@@ -1,5 +1,4 @@
-import  {createApp}  from "../src/app.js";
+import  app from "../src/server.js";
 
-const app = createApp();
 
 export default app
