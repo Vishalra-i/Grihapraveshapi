@@ -10,7 +10,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --env-file=.env.test --import tsx --test --test-concurrency=1 tests/*.test.ts",
-    "create-superadmin": "tsx --env-file=.env scripts/create-superadmin.ts"
+    "create-superadmin": "tsx --env-file=.env scripts/create-superadmin.ts",
+    "import-kusmi": "tsx --env-file=.env scripts/import-kusmi-db.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",
