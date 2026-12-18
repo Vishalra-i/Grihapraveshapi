@@ -108,7 +108,7 @@ export async function recordPayment(actor: AuthUser, storeId: string, id: string
   const reference = `RCPT-${String(seq).padStart(5, "0")}`;
   await CustomerLedger.create({
     storeId, customerId: customer._id, type: "payment", amount: -round2(amount), balanceAfter: round2(balance - amount),
-    reference, note: note || `Received by ${mode}`, actorEmail: actor.email,
+    reference, note: note || `Received by ${mode}`, paymentMode: mode as "cash" | "upi" | "card", actorEmail: actor.email,
   });
   await writeAudit({ actor, action: "customer_payment", target: customer.name, details: `₹${round2(amount)} ${mode} ${reference}`, storeId });
   return { reference, balance: round2(balance - amount) };

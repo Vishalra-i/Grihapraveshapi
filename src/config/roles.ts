@@ -18,6 +18,7 @@ export const PERMISSIONS = [
   "purchase-requests:manage",
   "dashboard:store",
   "reports:view",
+  "day-closing:manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -25,7 +26,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   superadmin: PERMISSIONS,
   storeManager: [
     "store:read", "store-users:manage", "stock:view", "stock:adjust", "transfers:request",
-    "sales:create", "sales:cancel", "customers:manage", "purchases:create", "purchase-requests:manage", "dashboard:store", "reports:view",
+    "sales:create", "sales:cancel", "customers:manage", "purchases:create", "purchase-requests:manage", "dashboard:store", "reports:view", "day-closing:manage",
   ],
   associate: ["store:read", "stock:view", "sales:create", "customers:manage", "reports:view"],
 };

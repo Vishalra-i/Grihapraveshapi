@@ -14,3 +14,4 @@ export { Invoice } from "./Invoice.js";
 export { SaleApproval } from "./SaleApproval.js";
 export { Purchase } from "./Purchase.js";
 export { PurchaseRequest } from "./PurchaseRequest.js";
+export { DayClosing } from "./DayClosing.js";

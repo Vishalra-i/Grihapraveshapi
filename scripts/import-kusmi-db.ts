@@ -35,7 +35,7 @@ const PURCHASE_PRICE = 640;
 //   ["12x12", "18468 FL", 14], ["12x12", "18486 FL", 43], ["12x12", "18505 FL", 1], ["12x12", "18706 FL", 10],
 // ];
 
-//284 stock data
+//2*4 stock data
 const STOCK: [string, string, number][] = [
   ["2x4", "Sierra Pearl", 89], ["2x4", "Antracita Grey", 130], ["2x4", "Marzelo TCE", 203],
   ["2x4", "Melton Bianco", 149], ["2x4", "Sigma Pearl", 28], ["2x4", "Deluxe Bianco", 147],
@@ -66,7 +66,7 @@ async function main() {
   let added = 0;
   for (let i = 0; i < STOCK.length; i++) {
     const [design, code, qty] = STOCK[i]!;
-    const sku = `TP-${String(i + 1).padStart(3, "0")}`;
+    const sku = `GP-${String(i + 1).padStart(3, "0")}`;
     const name = `${design} ${code}`;
 
     if (await Item.exists({ sku: sku })) {

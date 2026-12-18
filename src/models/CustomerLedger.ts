@@ -10,6 +10,8 @@ const customerLedgerSchema = new Schema(
     balanceAfter: { type: Number, required: true },
     reference: { type: String, default: "", maxlength: 60 },
     note: { type: String, default: "", maxlength: 300 },
+    // How the money was received (payments only). Used for the day closing.
+    paymentMode: { type: String, enum: ["cash", "upi", "card", ""], default: "" },
     actorEmail: { type: String, default: "", maxlength: 120 },
   },
   { timestamps: { createdAt: true, updatedAt: false } },

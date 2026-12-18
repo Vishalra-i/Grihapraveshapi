@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import { env } from "./config/env.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { storesRouter } from "./modules/stores/stores.routes.js";
@@ -13,11 +14,7 @@ import { customersRouter } from "./modules/customers/customers.routes.js";
 import { purchaseRequestsRouter, purchasesRouter } from "./modules/purchases/purchases.routes.js";
 import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
 import { reportsRouter } from "./modules/reports/reports.routes.js";
-
-
-import helmetImport from "helmet";
-
-const helmet = helmetImport as unknown as () => express.RequestHandler;
+import { dayClosingRouter } from "./modules/day-closing/day-closing.routes.js";
 
 export type AppOptions = { loginLimit?: number };
 
@@ -26,7 +23,7 @@ export function createApp(options: AppOptions = {}) {
 
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
-  app.use(helmet());// important to use helmet before cors, otherwise cors will not work properly
+  app.use(helmet());
   app.use(
     cors({
       origin(origin, callback) {
@@ -38,10 +35,6 @@ export function createApp(options: AppOptions = {}) {
     }),
   );
   app.use(express.json({ limit: "100kb" }));
-
-  app.get("/", (_req, res) => {
-    res.json({ status: "ok", service: "griha-api", time: new Date().toISOString() });
-  });
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", service: "griha-api", time: new Date().toISOString() });
@@ -61,6 +54,7 @@ export function createApp(options: AppOptions = {}) {
   app.use("/api/purchase-requests", purchaseRequestsRouter);
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/reports", reportsRouter);
+  app.use("/api/day-closing", dayClosingRouter);
 
   app.use(notFound);
   app.use(errorHandler);
