@@ -7,6 +7,7 @@ import type { AuthUser } from "../../middleware/auth.js";
 import { CustomerLedger } from "../../models/CustomerLedger.js";
 import { DayClosing } from "../../models/DayClosing.js";
 import { Invoice } from "../../models/Invoice.js";
+import { dayExpenseTotals } from "../expenses/expenses.service.js";
 
 export type Summary = {
   date: string;
@@ -22,6 +23,8 @@ export type Summary = {
   expectedCash: number;
   invoiceCount: number;
   cancelledCount: number;
+  expenses: number;
+  cashExpenses: number;
 };
 
 // Totals for one IST day. Only active invoices count. Cancelled ones are shown as a count.
@@ -51,6 +54,7 @@ export async function daySummary(storeId: string, date: string): Promise<Summary
   const paymentsCash = paid("cash");
   const paymentsUpi = paid("upi");
   const paymentsCard = paid("card");
+  const exp = await dayExpenseTotals(storeId, date);
 
   return {
     date,
@@ -63,9 +67,12 @@ export async function daySummary(storeId: string, date: string): Promise<Summary
     paymentsUpi,
     paymentsCard,
     totalCollected: round2(cashSales + upiSales + cardSales + creditPaidNow + paymentsCash + paymentsUpi + paymentsCard),
-    expectedCash: round2(cashSales + paymentsCash),
+    // Cash expenses come out of the drawer, so they reduce the expected cash.
+    expectedCash: round2(cashSales + paymentsCash - exp.cash),
     invoiceCount: active.length,
     cancelledCount: invoices.length - active.length,
+    expenses: exp.total,
+    cashExpenses: exp.cash,
   };
 }
 

@@ -8,6 +8,7 @@ import { renderSalesReportPdf, renderStockReportPdf } from "./report-pdf.js";
 import { Store } from "../../models/Store.js";
 import { HttpError } from "../../lib/errors.js";
 import mongoose from "mongoose";
+import { monthlyClosing } from "./monthly.service.js";
 
 const dateText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date format YYYY-MM-DD").optional();
 
@@ -59,6 +60,13 @@ reportsRouter.get("/sales", async (req, res) => {
     return;
   }
   res.json(report);
+});
+
+// Monthly closing: sales, collections, expenses by category, and what is left after expenses.
+reportsRouter.get("/monthly", async (req, res) => {
+  const storeId = resolveStoreId(req.auth!, typeof req.query.storeId === "string" ? req.query.storeId : undefined);
+  const month = typeof req.query.month === "string" ? req.query.month : "";
+  res.json(await monthlyClosing(storeId, month));
 });
 
 reportsRouter.get("/stock", async (req, res) => {

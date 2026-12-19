@@ -163,11 +163,11 @@ export async function createInvoiceInTx(
   for (const [itemId, line] of merged) {
     const item = itemsById.get(itemId)!;
     if (!item.isActive) throw new HttpError(422, `${item.name} is inactive and cannot be sold.`);
-    const gross = round2(line.quantity * item.salePrice);
-    if (line.discountType === "amount" && line.discountValue > gross) {
-      throw new HttpError(422, `Discount on ${item.name} (₹${line.discountValue}) is more than the line value (₹${gross}).`);
+    // Amount discounts are per box. The check is against one box price.
+    if (line.discountType === "amount" && line.discountValue > item.salePrice) {
+      throw new HttpError(422, `Discount on ${item.name} (₹${line.discountValue} per box) is more than the box price (₹${item.salePrice}).`);
     }
-    const percentEquivalent = line.discountType === "percent" ? line.discountValue : gross > 0 ? (line.discountValue / gross) * 100 : 0;
+    const percentEquivalent = line.discountType === "percent" ? line.discountValue : item.salePrice > 0 ? (line.discountValue / item.salePrice) * 100 : 0;
     const cap = item.maxDiscountPercent ?? store.maxDiscountPercent;
     if (percentEquivalent > cap + 1e-9) {
       throw new HttpError(422, `Discount on ${item.name} is above the ${cap}% allowed for this store.`);
@@ -195,7 +195,7 @@ export async function createInvoiceInTx(
       quantity: l.quantity,
       unitPrice: item.salePrice,
       discountPercent: l.discountType === "percent" ? l.discountValue : 0,
-      discountAmount: l.discountType === "amount" ? l.discountValue : undefined,
+      discountAmount: l.discountType === "amount" ? round2(l.discountValue * l.quantity) : undefined,
       gstRate: item.gstRate,
       gstEnabled,
       priceIncludesGst: store.priceIncludesGst,

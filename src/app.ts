@@ -15,6 +15,7 @@ import { purchaseRequestsRouter, purchasesRouter } from "./modules/purchases/pur
 import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
 import { reportsRouter } from "./modules/reports/reports.routes.js";
 import { dayClosingRouter } from "./modules/day-closing/day-closing.routes.js";
+import { expensesRouter } from "./modules/expenses/expenses.routes.js";
 
 export type AppOptions = { loginLimit?: number };
 
@@ -55,6 +56,7 @@ export function createApp(options: AppOptions = {}) {
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/reports", reportsRouter);
   app.use("/api/day-closing", dayClosingRouter);
+  app.use("/api/expenses", expensesRouter);
 
   app.use(notFound);
   app.use(errorHandler);

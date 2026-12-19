@@ -19,6 +19,7 @@ export const PERMISSIONS = [
   "dashboard:store",
   "reports:view",
   "day-closing:manage",
+  "expenses:manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -26,9 +27,9 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   superadmin: PERMISSIONS,
   storeManager: [
     "store:read", "store-users:manage", "stock:view", "stock:adjust", "transfers:request",
-    "sales:create", "sales:cancel", "customers:manage", "purchases:create", "purchase-requests:manage", "dashboard:store", "reports:view", "day-closing:manage",
+    "sales:create", "sales:cancel", "customers:manage", "purchases:create", "purchase-requests:manage", "dashboard:store", "reports:view", "day-closing:manage", "expenses:manage",
   ],
-  associate: ["store:read", "stock:view", "sales:create", "customers:manage", "reports:view"],
+  associate: ["store:read", "stock:view", "sales:create", "customers:manage", "reports:view", "expenses:manage"],
 };
 
 export function can(role: Role, permission: Permission): boolean {
