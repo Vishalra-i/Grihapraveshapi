@@ -24,7 +24,7 @@ async function findActiveItem(itemId: string) {
 }
 
 // Stock list for one store: every active item, with its quantity in that store (0 if none yet).
-export async function listStock(actor: AuthUser, storeId: string, options: { search?: string; lowOnly?: boolean }) {
+export async function listStock(actor: AuthUser, storeId: string, options: { search?: string; lowOnly?: boolean; includeAll?: boolean }) {
   await assertStoreExists(storeId);
 
   const itemFilter: Record<string, unknown> = { isActive: true };
@@ -39,7 +39,20 @@ export async function listStock(actor: AuthUser, storeId: string, options: { sea
   ]);
   const stockByItem = new Map(stocks.map((s) => [String(s.itemId), s]));
 
-  const rows = items.map((item) => {
+  // By default a store sees only items it holds, or has held: a stock row with a quantity,
+  // or any past movement. Empty rows from zero entries are hidden unless asked for.
+  const movedItemIds = new Set(
+    (await StockLedger.distinct("itemId", { storeId: new mongoose.Types.ObjectId(storeId), change: { $ne: 0 } })).map(String),
+  );
+  const visibleItems = options.includeAll
+    ? items
+    : items.filter((item) => {
+        const id = String(item._id);
+        const stock = stockByItem.get(id);
+        return (!!stock && stock.quantity !== 0) || movedItemIds.has(id);
+      });
+
+  const rows = visibleItems.map((item) => {
     const stock = stockByItem.get(String(item._id));
     const quantity = stock?.quantity ?? 0;
     const lowStockLevel = stock?.lowStockLevel ?? 0;

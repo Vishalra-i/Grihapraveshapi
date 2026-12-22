@@ -109,11 +109,14 @@ export async function createItem(actor: AuthUser, input: {
             session,
           );
         }
-        await Stock.updateOne(
-          { storeId: opening.storeId, itemId },
-          { $set: { lowStockLevel: opening.lowStockLevel } },
-          { upsert: true, session },
-        );
+        // Only stores that actually receive stock get a row. Zero entries do not create one.
+        if (opening.quantity > 0) {
+          await Stock.updateOne(
+            { storeId: opening.storeId, itemId },
+            { $set: { lowStockLevel: opening.lowStockLevel } },
+            { upsert: true, session },
+          );
+        }
       }
     });
     await writeAudit({ actor, action: "item_created", target: input.sku, details: `${input.name} (${input.unit})` });
