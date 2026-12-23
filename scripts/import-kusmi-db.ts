@@ -1,100 +1,167 @@
-// Adds Kusmi opening stock straight into the database, using the same models as the API.
-// Run:  npm run -s tsx -- --env-file=.env scripts/import-kusmi-db.ts   (or: npx tsx --env-file=.env scripts/import-kusmi-db.ts)
-// Existing SKUs are skipped, so it is safe to run again.
+// Adds Kunkuri stock into the database. Items are shared by all stores, so:
+// - an item with the same name that already exists is reused, and only Kunkuri's stock row is added;
+// - a new item gets the next free GP-### SKU.
+// Run:  npx tsx --env-file=.env scripts/import-kunkuri-db.ts
+// Safe to run again: a store that already has a stock row for an item is skipped.
 
 import mongoose from "mongoose";
 import { connectDb, disconnectDb } from "../src/config/db.js";
 import { env } from "../src/config/env.js";
 import { Store } from "../src/models/Store.js";
-import { Category } from "../src/models/Category.js";
 import { Item } from "../src/models/Item.js";
 import { Stock } from "../src/models/Stock.js";
 import { StockLedger } from "../src/models/StockLedger.js";
 import "../src/models/index.js";
 
-const STORE_CODE = "KUSMI";
-const STORE_NAME = "Griha Pravesh Kusmi";
-const SALE_PRICE = 900;
-const PURCHASE_PRICE = 640;
+const STORE_CODE = "KN";
+const STORE_NAME = "Griha Pravesh Kunkuri";
+const CATEGORY_ID = "6b1d4371aeb714ffd3e0e07c"; // existing 2x4 category
+const SALE_PRICE = 400;     // used only for NEW items
+const PURCHASE_PRICE = 240; // used only for NEW items
 
-// [design, code, boxes]. "Nil" rows are not included.
-//12*18 & 12*12 stock data
+// [design, code, boxes]. Boxes of 0 are not added.
 // const STOCK: [string, string, number][] = [
-//   ["12x18", "1022 HL1", 47], ["12x18", "1022 HL2", 4], ["12x18", "1022 LT", 118],
-//   ["12x18", "1103 DK", 60], ["12x18", "1103 HL1", 20], ["12x18", "1103 HL2", 19], ["12x18", "1103 LT", 106],
-//   ["12x18", "1170 DK", 52], ["12x18", "1170 HL1", 34], ["12x18", "1170 LT", 53],
-//   ["12x18", "16307 DK", 99], ["12x18", "16307 HL1A", 41], ["12x18", "16307 HL1B", 40], ["12x18", "16307 LT", 86],
-//   ["12x18", "18363 DK", 86], ["12x18", "18363 HL1", 20],
-//   ["12x18", "18468 HL2", 30], ["12x18", "18468 LT", 5], ["12x18", "18468 DK", 71],
-//   ["12x18", "18486 HL1", 94], ["12x18", "18486 LT", 92],
-//   ["12x18", "18505 DK", 71], ["12x18", "18505 LT", 67],
-//   ["12x18", "18706 DK", 105], ["12x18", "18706 HL1", 80], ["12x18", "18706 LT", 60],
-//   ["12x18", "28486 DK", 151], ["12x18", "30044 DK", 53], ["12x18", "30044 HL1", 2], ["12x18", "30044 HL2", 3], ["12x18", "30044 LT", 60],
-//   ["12x18", "EV 2181", 120], ["12x18", "EV 22052", 145], ["12x18", "EV 22101", 120],
-//   ["12x12", "18173 FL", 8], ["12x12", "18307 FL", 67], ["12x12", "18363 FL", 19],
-//   ["12x12", "18468 FL", 14], ["12x12", "18486 FL", 43], ["12x12", "18505 FL", 1], ["12x12", "18706 FL", 10],
+//   ["2x4", "Milos Toro", 81], ["2x4", "Luster Gold", 25], ["2x4", "ESPEROMatt", 29],
+//   ["2x4", "Dolomit Grey", 19], ["2x4", "Rozzano Bianco", 153], ["2x4", "Galaxy Smoke", 46],
+//   ["2x4", "Airezzo Azul", 109], ["2x4", "Antracita Grey", 160], ["2x4", "Arena Grey", 52],
+//   ["2x4", "Sivora Pearl", 59], ["2x4", "Craft Mix", 0], ["2x4", "Windsor Grey", 15],
+//   ["2x4", "Granite Cream Bull Body", 54], ["2x4", "Milton Bianco", 175], ["2x4", "Rosa Gold", 0],
+//   ["2x4", "Venica Natural", 68], ["2x4", "Sheraton Grey", 90], ["2x4", "Plain White", 43],
+//   ["2x4", "Roof Gold", 3], ["2x4", "E.N.D. Arc White", 120], ["2x4", "Azure Blue", 47],
+//   ["2x4", "E.N.D. Flora Gold (C.R.)", 25], ["2x4", "Travento Rocker (C.R.)", 45], ["2x4", "Morzello ICE", 31],
+//   ["2x4", "Soled Matt (C.R.)", 36], ["2x4", "Legancy Brown", 38], ["2x4", "R.D.X. Latina Grey (C.R.)", 36],
+//   ["2x4", "Priston Bianco", 145], ["2x4", "Arescato Natural", 43], ["2x4", "Colonic White", 12],
+//   ["2x4", "Dellux Bianco", 63], ["2x4", "QUdo Aqua", 7], ["2x4", "J-Asterix Dark Light", 4],
+//   ["2x4", "Nakkashi 7010", 40],
 // ];
 
-//2*4 stock data
+//2*2
+// const STOCK: [string, string, number][] = [
+//   ["2x2", "Matt 138", 82],
+//   ["2x2", "Matt 170", 54],
+//   ["2x2", "Matt 405", 2],
+//   ["2x2", "Matt 222", 0],
+//   ["2x2", "Matt 8138", 3],
+//   ["2x2", "Matt 8145", 5],
+//   ["2x2", "Double Charge", 42],
+//   ["2x2", "Matt 1169", 2],
+// ];
+
+// const STOCK: [string, string, number][] = [
+//   ["16x16", "1604", 99],
+//   ["16x16", "1622", 99],
+//   ["16x16", "1617", 79],
+//   ["16x16", "1625", 47],
+//   ["16x16", "1628", 18],
+//   ["16x16", "4007", 36],
+//   ["16x16", "S-38", 3],
+//   ["16x16", "S-43", 1],
+// ];
+
+
+// const STOCK: [string, string, number][] = [
+//   // ["12x18", "3525", 86],
+//   // ["12x18", "3525 HL1", 42],
+//   // ["12x18", "3529 HL2", 34],
+//   // ["12x18", "1308 HL1", 19],
+//   // ["12x18", "1309", 12],
+//   // ["12x18", "1270", 73],
+//   // ["12x18", "743", 71],
+//   // ["12x18", "643", 20],
+//   // ["12x18", "1360", 22],
+//   // ["12x18", "1751", 31],
+//   // ["12x18", "1308 HL2", 2],
+//   // ["12x18", "1633", 30],
+//   // ["12x18", "1634", 60],
+//   // ["12x18", "1270 HL1", 9],
+//   // ["12x18", "1270 HL2", 1],
+//   // ["12x18", "1820 HL1", 2],
+//   // ["12x18", "1828", 1],
+//   // ["12x18", "1325", 2],
+//   // ["12x18", "2556", 19],
+//   // ["12x18", "1523", 9],
+//   // ["12x18", "2625 HL1", 19],
+//   // ["12x18", "2625 HL2", 72],
+//   // ["12x18", "1516", 50],
+//   // ["12x18", "1516 HL3", 19],
+//   // ["12x18", "1516 HL2", 5],
+//   // ["12x18", "1326 HL2", 29],
+//   // ["12x18", "1634 HL1", 12],
+//   // ["12x18", "1634 HL2", 8],
+//   // ["12x18", "1360 HL1", 27],
+//   // ["12x18", "1360 HL2", 22],
+//   // ["12x18", "1326 HL1", 27],
+//   // ["12x18", "1326 HL2", 1],
+//   // ["12x18", "1524", 55],
+//   // ["12x18", "1524 HL1", 4],
+//   // ["12x18", "1529 HL2", 10],
+//   // ["12x18", "2626 HL1", 18],
+//   // ["12x18", "2626 HL2", 21],
+//   // ["12x18", "1310", 54],
+//   // ["12x18", "1310 HL1", 2],
+//   // ["12x18", "612", 18],
+//   // ["12x18", "2553", 1],
+//   // ["12x18", "1462 HL1", 1],
+//   // ["12x18", "659", 2],["12x18", "1828 HL1", 2],
+// ["12x18", "1828 HL2", 1],
+// ];
+
 const STOCK: [string, string, number][] = [
-  ["2x4", "Sierra Pearl", 89], ["2x4", "Antracita Grey", 130], ["2x4", "Marzelo TCE", 203],
-  ["2x4", "Melton Bianco", 149], ["2x4", "Sigma Pearl", 28], ["2x4", "Deluxe Bianco", 147],
-  ["2x4", "Prixton Bianco", 120], ["2x4", "Taurus Aqua", 35], ["2x4", "Modena Smoke", 123],
-  ["2x4", "Carving 7009", 23], ["2x4", "Carving 7001", 10], ["2x4", "Eling Shine", 28],
-  ["2x4", "Rexa Gold", 2], ["2x4", "Sara Bianco DC", 14], ["2x4", "Gorgeous Aqua Gold", 5],
+  ["12x12", "FL 1360", 9],
+  ["12x12", "FL 1752", 13],
+  ["12x12", "FL 1326", 3],
+  ["12x12", "FL 3525", 4],
 ];
 
 async function main() {
   await connectDb(env.MONGODB_URI, env.MONGODB_DB);
 
-  // Store: use the existing one, or create it.
   const existingStore = await Store.findOne({ code: STORE_CODE });
   const store = (existingStore ?? (await Store.create({ name: STORE_NAME, code: STORE_CODE, status: "active" }))) as NonNullable<typeof existingStore>;
   if (!existingStore) console.log(`Created store ${STORE_CODE}`);
 
-  // Categories
-  // const categoryIds: Record<string, mongoose.Types.ObjectId> = {};
-  // for (const design of ["12x18", "12x12"]) {
-  //   const name = `Tiles ${design}`;
-  //   const slug = name.toLowerCase().replace(/\s+/g, "-");
-  //   const existing = await Category.findOne({ slug });
-  //   const category = (existing ?? (await Category.create({ name, slug, sortOrder: 0, isActive: true }))) as NonNullable<typeof existing>;
-  //   categoryIds[design] = category._id as mongoose.Types.ObjectId;
-  // }
+  // Existing items by name, and the highest GP number used so far.
+  const all = await Item.find({}, { sku: 1, name: 1 }).lean();
+  const byName = new Map(all.map((i) => [i.name.trim().toLowerCase(), i]));
+  let nextNumber = all.reduce((max, i) => {
+    const m = /^GP-(\d+)$/.exec(i.sku);
+    return m ? Math.max(max, Number(m[1])) : max;
+  }, 0);
 
-  // Items, stock and opening ledger. Existing SKUs are skipped.
   let added = 0;
-  for (let i = 0; i < STOCK.length; i++) {
-    const [design, code, qty] = STOCK[i]!;
-    const sku = `GP-${String(i + 1).padStart(3, "0")}`;
+  for (const [design, code, qty] of STOCK) {
     const name = `${design} ${code}`;
-
-    if (await Item.exists({ sku: sku })) {
-      console.log(`${sku}  ${name}  already exists, skipped`);
+    if (qty <= 0) {
+      console.log(`${name}  0 box  not added`);
       continue;
     }
 
-    const item = (await Item.create({
-      sku,
-      name,
-      categoryId: new mongoose.Types.ObjectId("6b1d4371aeb714ffd3e0e07c"),
-      unit: "box",
-      salePrice: SALE_PRICE,
-      purchasePrice: PURCHASE_PRICE,
-      isActive: true,
-    })) as unknown as { _id: mongoose.Types.ObjectId };
-    await Stock.create({ storeId: store._id, itemId: item._id, quantity: qty, lowStockLevel: 0 });
+    let item = byName.get(name.toLowerCase());
+    if (item) {
+      console.log(`${item.sku}  ${name}  existing item`);
+    } else {
+      nextNumber += 1;
+      const sku = `GP-${String(nextNumber).padStart(3, "0")}`;
+      const created = (await Item.create({
+        sku, name, categoryId: new mongoose.Types.ObjectId(CATEGORY_ID), unit: "box",
+        salePrice: SALE_PRICE, purchasePrice: PURCHASE_PRICE, isActive: true,
+      })) as unknown as { _id: mongoose.Types.ObjectId; sku: string };
+      item = { _id: created._id, sku, name } as unknown as typeof item;
+      byName.set(name.toLowerCase(), item!);
+      console.log(`${sku}  ${name}  NEW item`);
+    }
+
+    if (await Stock.exists({ storeId: store._id, itemId: item!._id })) {
+      console.log(`    already has a stock row at ${STORE_CODE}, skipped`);
+      continue;
+    }
+    await Stock.create({ storeId: store._id, itemId: item!._id, quantity: qty, lowStockLevel: 0 });
     await StockLedger.create({
-      storeId: store._id,
-      itemId: item._id,
-      type: "opening",
-      change: qty,
-      balanceAfter: qty,
-      reason: "Opening stock (Kusmi import)",
-      actorEmail: "import-kusmi-db",
+      storeId: store._id, itemId: item!._id, type: "opening", change: qty, balanceAfter: qty,
+      reason: "Opening stock (Kunkuri import)", actorEmail: "import-kunkuri-db",
     });
     added += 1;
-    console.log(`${sku}  ${name}  ${qty} box  added`);
+    console.log(`    ${qty} box added at ${STORE_CODE}`);
   }
 
   console.log(`\nDone. ${added} items added to ${STORE_CODE}.`);

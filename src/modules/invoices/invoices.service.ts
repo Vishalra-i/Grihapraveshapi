@@ -68,7 +68,7 @@ export function invoiceView(inv: any) {
     lines: inv.lines.map((l: any) => ({
       itemId: String(l.itemId), sku: l.sku, name: l.name, unit: l.unit, hsnCode: l.hsnCode, quantity: l.quantity,
       unitPrice: l.unitPrice, discountPercent: l.discountPercent, discountType: l.discountType ?? "percent", discountValue: l.discountValue ?? 0,
-      categoryName: l.categoryName ?? "", gstRate: l.gstRate, discountAmount: l.discountAmount,
+      categoryName: l.categoryName ?? "", gstRate: l.gstRate, grossAmount: l.grossAmount, discountAmount: l.discountAmount,
       taxableValue: l.taxableValue, cgst: l.cgst, sgst: l.sgst, igst: l.igst, taxAmount: l.taxAmount, lineTotal: l.lineTotal,
     })),
     subtotal: inv.subtotal,
@@ -163,11 +163,11 @@ export async function createInvoiceInTx(
   for (const [itemId, line] of merged) {
     const item = itemsById.get(itemId)!;
     if (!item.isActive) throw new HttpError(422, `${item.name} is inactive and cannot be sold.`);
-    // Amount discounts are per box. The check is against one box price.
-    if (line.discountType === "amount" && line.discountValue > item.salePrice) {
-      throw new HttpError(422, `Discount on ${item.name} (₹${line.discountValue} per box) is more than the box price (₹${item.salePrice}).`);
+    const gross = round2(line.quantity * item.salePrice);
+    if (line.discountType === "amount" && line.discountValue > gross) {
+      throw new HttpError(422, `Discount on ${item.name} (₹${line.discountValue}) is more than the line value (₹${gross}).`);
     }
-    const percentEquivalent = line.discountType === "percent" ? line.discountValue : item.salePrice > 0 ? (line.discountValue / item.salePrice) * 100 : 0;
+    const percentEquivalent = line.discountType === "percent" ? line.discountValue : gross > 0 ? (line.discountValue / gross) * 100 : 0;
     const cap = item.maxDiscountPercent ?? store.maxDiscountPercent;
     if (percentEquivalent > cap + 1e-9) {
       throw new HttpError(422, `Discount on ${item.name} is above the ${cap}% allowed for this store.`);
@@ -195,7 +195,7 @@ export async function createInvoiceInTx(
       quantity: l.quantity,
       unitPrice: item.salePrice,
       discountPercent: l.discountType === "percent" ? l.discountValue : 0,
-      discountAmount: l.discountType === "amount" ? round2(l.discountValue * l.quantity) : undefined,
+      discountAmount: l.discountType === "amount" ? l.discountValue : undefined,
       gstRate: item.gstRate,
       gstEnabled,
       priceIncludesGst: store.priceIncludesGst,

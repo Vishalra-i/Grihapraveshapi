@@ -7,7 +7,7 @@ type StoreInfo = { name: string; address: string; phone: string; gstin: string; 
 type InvoiceData = {
   invoiceNo: string; createdAt: Date; customerName: string; customerPhone: string; customerGstin: string;
   gstEnabled: boolean; isInterState: boolean; placeOfSupplyState: string; paymentMode: string; status: string;
-  lines: { name: string; sku: string; hsnCode: string; quantity: number; unit: string; unitPrice: number; discountAmount: number; discountType?: string; discountValue?: number; taxableValue: number; gstRate: number; taxAmount: number; lineTotal: number }[];
+  lines: { name: string; sku: string; hsnCode: string; quantity: number; unit: string; unitPrice: number; grossAmount: number; discountAmount: number; discountType?: string; discountValue?: number; taxableValue: number; gstRate: number; taxAmount: number; lineTotal: number }[];
   subtotal: number; discountTotal: number; taxTotal: number; cgstTotal: number; sgstTotal: number; igstTotal: number;
   roundOff: number; grandTotal: number; paidAmount: number; dueAmount: number; note: string; deliveryAddress?: string;
 };
@@ -41,7 +41,8 @@ function drawInfoPanel(doc: PdfDoc, x: number, y: number, width: number, title: 
 
 function drawTotals(doc: PdfDoc, invoice: InvoiceData, left: number, width: number) {
   const rows: { label: string; value: string; emphasis?: boolean; muted?: boolean }[] = [
-    { label: "Subtotal", value: money(invoice.subtotal) },
+    // Subtotal is before discount: the sum of the line gross amounts.
+    { label: "Subtotal", value: money(invoice.lines.reduce((t, l) => t + l.grossAmount, 0)) },
   ];
   if (invoice.discountTotal > 0) rows.push({ label: "Discount", value: `− ${money(invoice.discountTotal)}`, muted: true });
   if (invoice.gstEnabled && !invoice.isInterState) {
@@ -159,8 +160,9 @@ export function renderInvoicePdf(store: StoreInfo, inv: InvoiceData): Promise<Bu
         ];
 
     const rows = inv.lines.map((line, index) => {
+      // Amount discounts are per box, so the column shows the per-box amount, not the line total.
       const discount = line.discountType === "amount"
-        ? money(line.discountAmount)
+        ? `${money(line.discountValue ?? 0)}/box`
         : line.discountAmount > 0 ? `${num(line.discountValue ?? 0)}%` : "—";
       const item = `${line.name}\nSKU: ${line.sku}`;
       if (store.gstEnabled) {
